@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LETTERBANK — letters are money, words are deposits</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #141821; overflow: hidden; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #eef1f5;
+  }
+  #stage { width: 1280px; height: 720px; background: #141821; padding: 18px 24px; position: relative; margin: 0 auto; }
+  /* ---------- top bar ---------- */
+  header { display: flex; align-items: center; gap: 14px; height: 64px; }
+  .logo { font-size: 34px; font-weight: 900; letter-spacing: 2px; color: #f2c94c; }
+  .logo small { display: block; font-size: 12px; font-weight: 600; letter-spacing: 1px; color: #9aa3b2; }
+  .pill {
+    background: #1e2433; border: 1px solid #2e3748; border-radius: 10px;
+    padding: 8px 14px; font-size: 19px; font-weight: 700; white-space: nowrap;
+  }
+  .pill b { color: #f2c94c; }
+  .pill .lbl { font-size: 12px; color: #9aa3b2; font-weight: 600; display: block; }
+  .pill.streak b { color: #4ade80; }
+  .pill.alarms b { color: #e5534b; }
+  .pill .dot { font-size: 15px; letter-spacing: 2px; }
+  /* ---------- main columns ---------- */
+  main { display: flex; gap: 20px; margin-top: 12px; }
+  .left { width: 560px; flex: none; }
+  .right { flex: 1; }
+  .panel { background: #1e2433; border: 1px solid #2e3748; border-radius: 12px; padding: 14px 18px; }
+  .panel h2 { margin: 0 0 6px; font-size: 15px; color: #9aa3b2; letter-spacing: 1px; text-transform: uppercase; }
+  .clue { font-size: 24px; line-height: 1.35; min-height: 66px; }
+  .clue .len { color: #f2c94c; font-weight: 800; }
+  .hintline { margin-top: 8px; font-size: 17px; color: #4ade80; min-height: 22px; }
+  /* word slots */
+  .slots { display: flex; gap: 8px; margin: 14px 0 6px; }
+  .slot {
+    width: 58px; height: 68px; border-radius: 10px; background: #2a3040;
+    border: 2px solid #3a4358; display: flex; align-items: center; justify-content: center;
+    font-size: 38px; font-weight: 900; color: #eef1f5; cursor: pointer;
+  }
+  .slot.filled { background: #3a4a63; border-color: #f2c94c; }
+  .slot.hint { color: #4ade80; }
+  .slotnote { font-size: 14px; color: #9aa3b2; }
+  .actions { display: flex; gap: 10px; margin-top: 14px; }
+  button {
+    font-family: inherit; border: none; border-radius: 10px; cursor: pointer;
+    font-weight: 800; color: #141821;
+  }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .btn-guess { background: #f2c94c; font-size: 21px; padding: 12px 26px; }
+  .btn-clear { background: #2a3040; color: #eef1f5; font-size: 16px; padding: 12px 16px; border: 1px solid #3a4358; }
+  .btn-hint { background: #2a3040; color: #eef1f5; font-size: 15px; padding: 9px 12px; border: 1px solid #3a4358; }
+  .btn-hint b { color: #f2c94c; }
+  .hints { display: flex; gap: 10px; margin-top: 12px; }
+  .feedback { margin-top: 14px; font-size: 22px; font-weight: 800; min-height: 30px; }
+  .feedback.good { color: #4ade80; }
+  .feedback.bad { color: #e5534b; }
+  .wordvalue { margin-top: 4px; font-size: 15px; color: #9aa3b2; }
+  /* letter shop */
+  .shop { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 4px; }
+  .tile {
+    background: #232a3a; border: 1px solid #2e3748; border-radius: 9px; height: 62px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; color: #eef1f5; padding: 0;
+  }
+  .tile .letter { font-size: 24px; font-weight: 900; line-height: 1; }
+  .tile .price { font-size: 13px; color: #f2c94c; font-weight: 700; margin-top: 3px; }
+  .tile .pts { font-size: 11px; color: #9aa3b2; }
+  .tile:hover:not(:disabled) { border-color: #f2c94c; }
+  .tile:disabled { opacity: 0.4; cursor: default; }
+  .shopnote { margin-top: 10px; font-size: 14px; color: #9aa3b2; line-height: 1.5; }
+  .shopnote b { color: #f2c94c; }
+  /* ---------- overlays: how-to and end screens ---------- */
+  .overlay {
+    position: absolute; inset: 0; background: rgba(20, 24, 33, 0.97);
+    display: flex; align-items: center; justify-content: center; z-index: 10;
+  }
+  .overlay[hidden] { display: none; }
+  .card {
+    width: 880px; background: #1e2433; border: 1px solid #2e3748; border-radius: 16px;
+    padding: 28px 40px; text-align: center;
+  }
+  .card h1 { margin: 0; font-size: 46px; color: #f2c94c; letter-spacing: 2px; }
+  .card .tag { font-size: 20px; color: #eef1f5; margin: 6px 0 18px; }
+  .rules { text-align: left; font-size: 19px; line-height: 1.65; margin: 0 auto 8px; width: 760px; }
+  .rules b { color: #f2c94c; }
+  .rules .g { color: #4ade80; font-weight: 700; }
+  .rules .r { color: #e5534b; font-weight: 700; }
+  .bigbtn { background: #f2c94c; font-size: 24px; padding: 14px 44px; margin-top: 16px; }
+  .controls { font-size: 15px; color: #9aa3b2; margin-top: 14px; }
+  .endtotal { font-size: 30px; margin: 10px 0 4px; }
+  .endtotal b { color: #f2c94c; font-size: 44px; }
+  .bankedlist { font-size: 18px; line-height: 1.7; margin: 10px 0; }
+  .bankedlist b { color: #4ade80; }
+  .bestline { font-size: 20px; }
+  .bestline b { color: #f2c94c; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <header>
+    <div class="logo">LETTERBANK<small>LETTERS ARE MONEY &middot; WORDS ARE DEPOSITS</small></div>
+    <div class="pill" id="pill-wallet"><span class="lbl">WALLET</span>&#129689; <b id="wallet">100</b> coins</div>
+    <div class="pill" id="pill-bank"><span class="lbl">BANKED</span>&#127974; <b id="bank">0</b></div>
+    <div class="pill streak" id="pill-streak"><span class="lbl">STREAK</span>&#128293; x<b id="streak">1</b> <span id="streak-note"></span></div>
+    <div class="pill alarms" id="pill-alarms"><span class="lbl">ALARMS</span><span class="dot" id="alarms">&#9675;&#9675;&#9675;</span></div>
+  </header>
+
+  <main>
+    <section class="left">
+      <div class="panel">
+        <h2 id="round-label">Round 1 of 8</h2>
+        <div class="clue" id="clue">Loading clue&hellip;</div>
+        <div class="hintline" id="hintline"></div>
+      </div>
+      <div class="slots" id="slots"></div>
+      <div class="slotnote">Click a filled slot to sell its letter back at half price.</div>
+      <div class="actions">
+        <button class="btn-guess" id="btn-guess">BANK THE WORD &#9650;</button>
+        <button class="btn-clear" id="btn-clear">Clear &amp; sell back</button>
+      </div>
+      <div class="hints">
+        <button class="btn-hint" id="btn-hint-first">Hint: first letter &mdash; <b>8 coins</b></button>
+        <button class="btn-hint" id="btn-hint-pos">Hint: word type &mdash; <b>5 coins</b></button>
+      </div>
+      <div class="feedback" id="feedback"></div>
+      <div class="wordvalue" id="wordvalue"></div>
+    </section>
+
+    <section class="right panel">
+      <h2>The Letter Shop &mdash; buy a letter, fill a slot</h2>
+      <div class="shop" id="shop"></div>
+      <div class="shopnote">
+        Price = <b>2 coins per point</b>: common letters are cheap, rare letters cost more.
+        A wrong guess costs <b>10 coins</b> and raises an alarm &mdash; <b>3 alarms end the game</b>.
+        Streaks pay more: 3 in a row pays <b>x2</b>, 5 pays <b>x3</b>, 7 pays <b>x4</b>.
+      </div>
+    </section>
+  </main>
+
+  <div class="overlay" id="overlay-howto">
+    <div class="card">
+      <h1>LETTERBANK</h1>
+      <div class="tag">Letters are money. Words are deposits.</div>
+      <div class="rules">
+        &#129689; You start with <b>100 coins</b> and play <b>8 rounds</b>. Each round shows a clue and the word's length. The bank pays you <b>20 coins</b> at the start of every round after the first.<br>
+        &#128722; <b>Buy letters</b> from the shop to fill the word slots. Common letters are cheap, rare letters cost more.<br>
+        &#127974; Guess the whole word to <b>bank it</b>: you earn its letter value &times; your streak multiplier.<br>
+        &#128293; Win <b>3 rounds in a row</b> and the bank pays <b>&times;2</b>; 5 in a row pays &times;3, 7 pays &times;4.<br>
+        <span class="r">&#128680; A wrong guess costs 10 coins and raises an alarm &mdash; 3 alarms end the game.</span><br>
+        <span class="g">&#8634; Click a filled slot to sell its letter back at half price.</span> Hints cost coins too.
+      </div>
+      <button class="bigbtn" id="btn-start">START PLAYING</button>
+      <div class="controls">Mouse: click shop letters, slots and buttons &nbsp;&middot;&nbsp; Keyboard: A&ndash;Z buys a letter, Enter banks the word, Backspace sells the last letter</div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay-end" hidden>
+    <div class="card">
+      <h1 id="end-title">BANK CLOSED</h1>
+      <div class="tag" id="end-reason"></div>
+      <div class="endtotal">Bank total: <b id="end-bank">0</b></div>
+      <div class="bankedlist" id="end-list"></div>
+      <div class="bestline" id="end-best"></div>
+      <button class="bigbtn" id="btn-again">PLAY AGAIN</button>
+      <div class="controls" id="end-controls">Press Enter to play again</div>
+    </div>
+  </div>
+
+  <p id="status" role="status" aria-live="polite"></p>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
